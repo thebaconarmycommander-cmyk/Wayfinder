@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trail — FairPrice Wayfinder</title>
+
+<!-- Add-to-Home-Screen / PWA setup (iOS + Android + desktop) -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#E1251B">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wayfinder">
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap');
+
+:root{
+  --floor:#F6F6F3;
+  --ink:#1B1B1B;
+  --ink-soft:#6B6B68;
+  --card:#FFFFFF;
+  --line:#E6E5E0;
+  --brand:#E1251B;
+  --brand-dark:#B31C13;
+  --brand-bg:#FCEAE8;
+  --teal:#00767A;
+  --teal-bg:#DFEFEE;
+  --sage:#2E8B52;
+  --sage-bg:#E4F3E8;
+  --amber:#B87A0A;
+  --amber-bg:#FBF0DA;
+  --grey:#767671;
+  --grey-bg:#EDEDE8;
+  --display: 'Space Grotesk', sans-serif;
+  --body: 'IBM Plex Sans', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{
+  font-family:var(--body);
+  background:var(--floor);
+  color:var(--ink);
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  padding:28px 12px;
+  min-height:100vh;
+}
+.phone{
+  width:400px;
+  max-width:100%;
+  background:var(--card);
+  border-radius:34px;
+  border:1px solid var(--line);
+  box-shadow:0 20px 50px -20px rgba(16,36,46,0.25);
+  overflow:hidden;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  height:760px;
+}
+
+/* on an actual phone this becomes the real app, not a mockup-of-a-phone */
+@media (max-width:480px){
+  body{ padding:0; align-items:stretch; min-height:100dvh; }
+  .phone{
+    width:100%; height:100dvh; max-width:none;
+    border-radius:0; border:none; box-shadow:none;
+  }
+  .statusbar{ display:none; }
+}
+.statusbar{height:14px; background:var(--ink); flex-shrink:0;}
+.topbar{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:11px 20px;
+  border-bottom:1px solid var(--line);
+  flex-shrink:0;
+  background:var(--card);
+}
+.brandtext{line-height:1;}
+.brandtext .fp{font-family:var(--display); font-weight:700; font-size:15px; color:var(--brand); letter-spacing:-0.01em;}
+.brandtext .wf{font-family:var(--mono); font-size:8.5px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.08em; display:block; margin-top:2px;}
+.topbar .spacer{flex:1;}
+.storepick{
+  font-family:var(--mono); font-size:9.5px; color:var(--ink-soft); text-align:right; line-height:1.4;
+  display:flex; align-items:center; gap:5px;
+  background:var(--floor); border:1px solid var(--line); border-radius:10px;
+  padding:6px 9px; cursor:pointer; max-width:150px;
+}
+.storepick b{color:var(--ink); font-weight:600; display:block; font-family:var(--body); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.storepick span{display:block;}
+.storepick svg{flex-shrink:0; color:var(--ink-soft); margin-left:1px;}
+
+.picker-overlay{
+  position:absolute; inset:0; z-index:40;
+  background:rgba(20,20,18,0.42);
+  display:none; align-items:flex-end;
+}
+.picker-overlay.open{display:flex;}
+.picker-sheet{
+  width:100%; max-height:82%; overflow-y:auto;
+  background:var(--card); border-radius:20px 20px 0 0;
+  padding:16px 18px 22px;
+  box-shadow:0 -12px 30px rgba(0,0,0,0.18);
+}
+.picker-head{display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:12px;}
+.picker-close{
+  width:26px; height:26px; border-radius:50%; border:1px solid var(--line); background:var(--floor);
+  color:var(--ink-soft); font-size:12px; cursor:pointer; flex-shrink:0;
+}
+.picker-list{display:flex; flex-direction:column; gap:8px;}
+.store-card{
+  border:1px solid var(--line); border-radius:14px; padding:11px 12px;
+  display:flex; align-items:center; gap:10px; cursor:pointer; text-align:left;
+  background:var(--card); transition:border-color .12s ease;
+}
+.store-card:hover{border-color:var(--brand);}
+.store-card.active{border-color:var(--brand); background:var(--brand-bg);}
+.store-card .sc-badge{
+  flex-shrink:0; width:34px; height:34px; border-radius:10px;
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--mono); font-size:9px; font-weight:700; color:#fff; text-align:center; line-height:1.1;
+}
+.store-card .sc-body{flex:1; min-width:0;}
+.store-card .sc-name{font-family:var(--display); font-weight:600; font-size:13px;}
+.store-card .sc-addr{font-family:var(--mono); font-size:9.5px; color:var(--ink-soft); margin-top:2px;}
+.store-card .sc-meta{font-family:var(--mono); font-size:9px; color:var(--ink-soft); margin-top:3px; text-transform:uppercase; letter-spacing:0.03em;}
+.store-card .sc-check{flex-shrink:0; width:18px; height:18px; border-radius:50%; border:1.5px solid var(--line); display:flex; align-items:center; justify-content:center;}
+.store-card.active .sc-check{background:var(--brand); border-color:var(--brand);}
+.screen{
+  flex:1;
+  min-height:0;
+  display:none;
+  flex-direction:column;
+  overflow:hidden;
+}
+.screen.active{display:flex;}
+.scroll{
+  flex:1;
+  overflow-y:auto;
+  padding:18px 20px 12px 20px;
+}
+.scroll::-webkit-scrollbar{width:4px;}
+.scroll::-webkit-scrollbar-thumb{background:var(--line); border-radius:4px;}
+
+.eyebrow{font-family:var(--mono); font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:var(--brand-dark); font-weight:600;}
+h1{font-family:var(--display); font-size:22px; font-weight:700; letter-spacing:-0.01em; margin-top:4px;}
+h2{font-family:var(--display); font-size:15px; font-weight:600;}
+p.sub{color:var(--ink-soft); font-size:13px; line-height:1.5; margin-top:5px;}
+
+/* ---- SEARCH + CATEGORY FILTER ---- */
+.searchbar{
+  margin-top:14px;
+  background:var(--floor);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:11px 14px;
+  display:flex;
+  align-items:center;
+  gap:9px;
+  font-size:13.5px;
+  color:var(--ink);
+}
+.searchbar svg{flex-shrink:0; color:var(--ink-soft);}
+.searchbar input{
+  border:none; background:none; outline:none;
+  font-family:var(--body); font-size:13.5px; color:var(--ink); width:100%;
+}
+.catrow{display:flex; gap:7px; margin-top:12px; overflow-x:auto; padding-bottom:2px;}
+.catrow::-webkit-scrollbar{display:none;}
+.catchip{
+  font-family:var(--mono);
+  font-size:10.5px;
+  white-space:nowrap;
+  border:1px solid var(--line);
+  padding:6px 11px;
+  border-radius:20px;
+  color:var(--ink-soft);
+  background:var(--card);
+  cursor:pointer;
+  flex-shrink:0;
+}
+.catchip.active{background:var(--brand); color:#fff; border-color:var(--brand);}
+
+/* ---- PRODUCT LIST ---- */
+.zone-label{
+  font-family:var(--mono);
+  font-size:10px;
+  text-transform:uppercase;
+  letter-spacing:0.06em;
+  color:var(--ink-soft);
+  margin:16px 0 6px 2px;
+}
+.product{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:10px 4px;
+  border-bottom:1px solid var(--line);
+  cursor:pointer;
+}
+.product:last-child{border-bottom:none;}
+.check{
+  width:20px; height:20px;
+  border-radius:6px;
+  border:1.5px solid var(--line);
+  flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  transition:all .12s ease;
+}
+.check svg{opacity:0; transition:opacity .1s ease;}
+.product.selected .check{background:var(--brand); border-color:var(--brand);}
+.product.selected .check svg{opacity:1;}
+.pinfo{flex:1; min-width:0;}
+.pname{font-size:13.5px; font-weight:500;}
+.pmeta{font-family:var(--mono); font-size:10.5px; color:var(--ink-soft); margin-top:2px;}
+.badge{font-family:var(--mono); font-size:9.5px; font-weight:600; padding:3px 7px; border-radius:20px; letter-spacing:0.02em; flex-shrink:0;}
+.badge.in{background:var(--sage-bg); color:var(--sage);}
+.badge.low{background:var(--amber-bg); color:var(--amber);}
+.badge.out{background:var(--grey-bg); color:var(--grey);}
+
+.footerbar{
+  border-top:1px solid var(--line);
+  padding:12px 20px;
+  flex-shrink:0;
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.footerbar .count{font-family:var(--display); font-size:13px; font-weight:600; white-space:nowrap;}
+.footerbar .count span{color:var(--brand-dark);}
+.cta{
+  flex:1;
+  background:var(--brand);
+  color:#fff;
+  border:none;
+  border-radius:12px;
+  padding:13px;
+  font-family:var(--display);
+  font-weight:600;
+  font-size:13.5px;
+  cursor:pointer;
+  transition:background 0.15s ease;
+}
+.cta:hover{background:var(--brand-dark);}
+.cta:disabled{background:var(--line); color:var(--ink-soft); cursor:not-allowed;}
+.cta.ghost{background:transparent; border:1.5px solid var(--ink); color:var(--ink); flex:none; width:100%;}
+
+/* ---- TRAIL ---- */
+.stat-row{display:flex; gap:8px; margin-top:14px;}
+.stat{flex:1; border:1px solid var(--line); border-radius:12px; padding:9px 10px;}
+.stat .num{font-family:var(--display); font-size:17px; font-weight:700;}
+.stat .lbl{font-family:var(--mono); font-size:9px; text-transform:uppercase; color:var(--ink-soft); letter-spacing:0.04em;}
+
+.mapwrap{margin-top:14px; border:1px solid var(--line); border-radius:16px; background:var(--floor); padding:8px;}
+#trailpath{stroke-dasharray:2200; stroke-dashoffset:2200; transition:stroke-dashoffset 2.4s cubic-bezier(.4,0,.2,1);}
+.mapwrap.drawn #trailpath{stroke-dashoffset:0;}
+
+.route-list{margin-top:14px; display:flex; flex-direction:column; gap:10px;}
+.route-stop{border:1px solid var(--line); border-radius:14px; overflow:hidden; background:var(--card);}
+.stop-header{display:flex; align-items:center; gap:10px; padding:11px 13px; background:var(--floor); border-bottom:1px solid var(--line);}
+.stop-num{font-family:var(--mono); font-size:11px; font-weight:700; width:22px; height:22px; border-radius:50%; background:var(--brand); color:#fff; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+.stop-title{flex:1; min-width:0;}
+.stop-title .name{font-family:var(--display); font-weight:600; font-size:13px;}
+.stop-title .count{font-family:var(--mono); font-size:9.5px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:0.04em; margin-top:2px;}
+.stop-items{padding:0 13px;}
+.item-row{padding:10px 0; border-bottom:1px solid var(--line);}
+.item-row:last-child{border-bottom:none;}
+.item-top{display:flex; justify-content:space-between; align-items:center; gap:8px;}
+.item-top .iname{font-weight:500; font-size:13px; line-height:1.35;}
+.item-price{font-family:var(--mono); font-size:10.5px; color:var(--ink-soft); margin-top:3px;}
+.remove-btn{
+  width:20px; height:20px; border-radius:50%;
+  border:1px solid var(--line); background:var(--card);
+  color:var(--ink-soft); font-size:10.5px; line-height:1;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; flex-shrink:0; transition:all .12s ease;
+}
+.remove-btn:hover{background:var(--brand-bg); color:var(--brand); border-color:var(--brand);}
+.swap{margin-top:8px; background:var(--brand-bg); border-radius:10px; padding:8px 10px; font-size:11.5px; color:var(--brand); display:flex; justify-content:space-between; align-items:center; gap:8px;}
+.swap button{font-family:var(--mono); font-size:10px; background:var(--brand); color:#fff; border:none; border-radius:8px; padding:5px 9px; cursor:pointer; white-space:nowrap;}
+.empty{text-align:center; padding:50px 20px; color:var(--ink-soft); font-size:13px;}
+.empty .cta{margin-top:14px;}
+
+.tabbar{display:flex; border-top:1px solid var(--line); padding:9px 8px 16px 8px; gap:4px; flex-shrink:0;}
+
+/* ---- VOICE ASSISTANT ---- */
+.voice-fab{
+  position:absolute;
+  right:16px;
+  bottom:88px;
+  width:54px; height:54px;
+  border-radius:50%;
+  border:none;
+  background:var(--brand);
+  color:#fff;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 8px 20px -6px rgba(225,37,27,0.55);
+  cursor:pointer;
+  z-index:50;
+  transition:transform .15s ease, background .15s ease;
+}
+.voice-fab:active{ transform:scale(0.94); }
+.voice-fab.listening{ background:var(--brand-dark); }
+.voice-fab.unsupported{ background:var(--grey); }
+.voice-fab .pulse{
+  position:absolute; inset:0; border-radius:50%;
+  border:2px solid var(--brand);
+  opacity:0;
+}
+.voice-fab.listening .pulse{ animation:voicepulse 1.4s ease-out infinite; }
+@keyframes voicepulse{
+  0%{ opacity:0.7; transform:scale(1); }
+  100%{ opacity:0; transform:scale(1.9); }
+}
+.voice-panel{
+  position:absolute;
+  left:14px; right:14px;
+  bottom:150px;
+  background:var(--ink);
+  color:#fff;
+  border-radius:14px;
+  padding:12px 14px;
+  font-family:var(--body);
+  font-size:13px;
+  line-height:1.45;
+  box-shadow:0 12px 30px -10px rgba(0,0,0,0.4);
+  z-index:51;
+  display:none;
+  max-height:220px;
+  overflow-y:auto;
+}
+.voice-panel.open{ display:block; }
+.voice-panel .vp-label{
+  font-family:var(--mono); font-size:9.5px; letter-spacing:0.08em; text-transform:uppercase;
+  color:#F0A8A4; margin-bottom:4px; display:block;
+}
+.tab{flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; padding:6px 0; border-radius:10px; cursor:pointer; font-family:var(--mono); font-size:10px; color:var(--ink-soft); background:none; border:none; position:relative;}
+.tab.active{color:var(--brand-dark); font-weight:600;}
+.tab svg{opacity:0.7;}
+.tab.active svg{opacity:1;}
+.tabdot{position:absolute; top:2px; right:22%; width:15px; height:15px; border-radius:50%; background:var(--brand); color:#fff; font-family:var(--mono); font-size:8.5px; display:flex; align-items:center; justify-content:center;}
+
+/* ---- RECIPES ---- */
+.recipe-link{
+  margin-top:12px;
+  background:var(--teal-bg);
+  color:var(--teal);
+  border-radius:12px;
+  padding:10px 13px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  font-size:12.5px;
+  font-weight:500;
+  cursor:pointer;
+}
+.recipe-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:16px;}
+.recipe-card{
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:14px 13px;
+  cursor:pointer;
+  background:var(--card);
+  transition:border-color .15s ease, transform .1s ease;
+}
+.recipe-card:active{transform:scale(0.98);}
+.recipe-photo{
+  width:100%; height:78px; border-radius:11px; overflow:hidden;
+  background:linear-gradient(135deg, var(--brand-bg), var(--teal-bg));
+  display:flex; align-items:center; justify-content:center;
+  position:relative;
+}
+.recipe-photo img{width:100%; height:100%; object-fit:cover; object-position:center; display:block;}
+.recipe-photo .ph-fallback{font-family:var(--display); font-weight:700; font-size:20px; color:var(--brand-dark); opacity:0.55;}
+.recipe-photo-lg{width:100%; height:150px; border-radius:14px; overflow:hidden; margin-top:12px;
+  background:linear-gradient(135deg, var(--brand-bg), var(--teal-bg)); display:flex; align-items:center; justify-content:center;}
+.recipe-photo-lg img{width:100%; height:100%; object-fit:cover; object-position:center; display:block;}
+.recipe-photo-lg .ph-fallback{font-family:var(--display); font-weight:700; font-size:30px; color:var(--brand-dark); opacity:0.55;}
+.recipe-name{font-family:var(--display); font-weight:600; font-size:13.5px; margin-top:9px; line-height:1.25;}
+.recipe-desc{font-size:11.5px; color:var(--ink-soft); margin-top:4px; line-height:1.4;}
+.recipe-meta{font-family:var(--mono); font-size:9.5px; color:var(--ink-soft); margin-top:8px; text-transform:uppercase; letter-spacing:0.03em;}
+.recipe-meta.warn{color:var(--amber);}
+.backrow{font-family:var(--mono); font-size:11px; color:var(--ink-soft); cursor:pointer; margin-bottom:14px; display:inline-flex; align-items:center; gap:4px;}
+.backrow:hover{color:var(--brand-dark);}
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="statusbar"></div>
+
+  <div class="topbar">
+    <svg width="26" height="26" viewBox="0 0 26 26" style="flex-shrink:0;">
+      <rect width="26" height="26" rx="7" fill="#E1251B"/>
+      <path d="M6 13.5l2.3 2.3L13 11" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+      <path d="M9 13.5l2.3 2.3L16 11" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
+      <path d="M12 13.5l2.3 2.3L19 11" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="brandtext"><span class="fp">FairPrice</span><span class="wf">Wayfinder</span></div>
+    <div class="spacer"></div>
+    <button class="storepick" id="storepickbtn" onclick="openStorePicker()">
+      <b id="storepick-branch">Bukit Timah Plaza</b>
+      <span id="storepick-format">FairPrice Finest</span>
+      <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+  </div>
+
+  <div class="picker-overlay" id="pickeroverlay" onclick="if(event.target===this) closeStorePicker()">
+    <div class="picker-sheet">
+      <div class="picker-head">
+        <div>
+          <div class="eyebrow" style="margin:0;">Choose outlet</div>
+          <h2 style="margin:2px 0 0; font-family:var(--display); font-size:16px;">Switch store</h2>
+        </div>
+        <button class="picker-close" onclick="closeStorePicker()">✕</button>
+      </div>
+      <div class="picker-list" id="pickerlist"></div>
+    </div>
+  </div>
+
+  <div class="screen active" id="screen-shop">
+    <div class="scroll">
+      <div class="eyebrow">All products</div>
+      <h1>Pick what you need</h1>
+      <p class="sub">Tap items to add them. Trail will map the shortest walk once you're done.</p>
+
+      <div class="recipe-link" onclick="goTo('recipes')">
+        <span>🍳 Shopping for a dish? Try Recipes</span>
+        <span>→</span>
+      </div>
+
+      <div class="searchbar">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input id="searchbox" type="text" placeholder="Search oat milk, eggs, kaya..." oninput="renderProducts()" aria-label="Search products">
+      </div>
+
+      <div class="catrow" id="catrow"></div>
+
+      <div id="productlist"></div>
+    </div>
+
+    <div class="footerbar">
+      <div class="count" id="selcount"><span>0</span> selected · $0.00</div>
+      <button class="cta" id="buildbtn" onclick="goTo('trail')" disabled>Build my trail →</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-recipes">
+    <div class="scroll" id="recipescroll"></div>
+    <div class="footerbar" id="recipefooter" style="display:none;">
+      <div class="count" id="recipetotal">0/0 added · $0.00</div>
+      <button class="cta" onclick="goTo('trail')">Build my trail →</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-trail">
+    <div class="scroll" id="trailscroll"></div>
+    <div class="footerbar" id="trailfooter" style="display:none; justify-content:center;">
+      <div class="count" id="trailtotal" style="text-align:center;">$0.00 <span style="color:var(--ink-soft); font-weight:500;">total</span></div>
+    </div>
+  </div>
+
+  <div class="tabbar">
+    <button class="tab" data-tab="recipes" onclick="goTo('recipes')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3M8 12v9M17 3c-1.5 0-3 1.5-3 4s1.5 4 3 4v11"/></svg>
+      RECIPES
+    </button>
+    <button class="tab active" data-tab="shop" onclick="goTo('shop')">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2 3h2l2.6 12.4a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L21 7H6"/></svg>
+      SHOP
+    </button>
+    <button class="tab" data-tab="trail" onclick="goTo('trail')" style="position:relative;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8 7 Q14 7 14 12 T18 15.5"/></svg>
+      TRAIL
+      <span class="tabdot" id="traildot" style="display:none;">0</span>
+    </button>
+  </div>
+
+  <div class="voice-panel" id="voicePanel" role="status" aria-live="polite">
+    <span class="vp-label" id="voicePanelLabel">Trail Voice</span>
+    <span id="voicePanelText"></span>
+  </div>
+
+  <button class="voice-fab" id="voiceFab" onclick="toggleVoice()"
+          aria-label="Voice assistant. Tap to speak a command, tap again to stop.">
+    <span class="pulse"></span>
+    <svg id="voiceIcon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+      <line x1="12" y1="19" x2="12" y2="23"/>
+      <line x1="8" y1="23" x2="16" y2="23"/>
+    </svg>
+  </button>
+</div>
+
+<script>
+/* ===================== STORE MODEL ===================== */
+/* Zones follow the real FairPrice circulation pattern: enter near fresh
+   produce, meat & seafood along the near wall, chilled/dairy along the
+   back wall, six labelled center aisles for packaged goods, frozen and
+   checkout near the exit. Every outlet reuses this same set of zone keys
+   (so the product catalogue never has to change) but each gets its own
+   coordinates — a genuinely different-shaped floorplan and a genuinely
+   different walking route, not just a re-skin. */
+
+const AISLE_META = [
+  {key:"a1", label:"Beverages"},
+  {key:"a2", label:"Snacks"},
+  {key:"a3", label:"Household"},
+  {key:"a4", label:"Personal Care"},
+  {key:"a5", label:"Rice & Cooking"},
+  {key:"a6", label:"Canned & Instant"},
+];
+
+function sixAisles(x0, x1, y, h, gap){
+  gap = gap || 6;
+  const n = AISLE_META.length;
+  const w = (x1 - x0 - gap*(n-1)) / n;
+  const zones = {};
+  AISLE_META.forEach((m,i)=>{
+    const zx = x0 + i*(w+gap);
+    zones[m.key] = {label:m.label, x:zx, y:y, w:w, h:h, anchor:[zx+w/2, y+h/2], aisleNo:i+1};
+  });
+  return zones;
+}
+
+function makeStore(cfg){
+  const colX = 10;
+  const meatY = 16;
+  const bakeryY = meatY + cfg.meatH;
+  const produceY = bakeryY + cfg.bakeryH;
+  const entranceY = produceY + cfg.produceH + (cfg.entranceGap||6);
+  const railX = colX + cfg.colW - 5;
+  const railTopY = cfg.chilledY + cfg.chilledH - 2;
+  const railBottomY = cfg.aisleY + cfg.aisleH + 8;
+
+  const rowH = cfg.frozenH || 38;
+  const zones = {
+    entrance: {label:"Entrance", x:colX, y:entranceY, w:cfg.entranceW||54, h:14, anchor:[colX+(cfg.entranceW||54)/2, entranceY+7]},
+    produce:  {label:"Fresh Produce",  x:colX, y:produceY, w:cfg.colW, h:cfg.produceH, anchor:[colX+cfg.colW/2, produceY+cfg.produceH/2], aisleNo:null},
+    bakery:   {label:"Bakery",         x:colX, y:bakeryY,  w:cfg.colW, h:cfg.bakeryH,  anchor:[colX+cfg.colW/2, bakeryY+cfg.bakeryH/2],  aisleNo:null},
+    meat:     {label:"Meat & Seafood", x:colX, y:meatY,    w:cfg.colW, h:cfg.meatH,    anchor:[colX+cfg.colW/2, meatY+cfg.meatH/2],      aisleNo:null},
+    chilled:  {label:"Chilled & Dairy", x:cfg.chilledX0, y:cfg.chilledY, w:cfg.chilledX1-cfg.chilledX0, h:cfg.chilledH, anchor:[cfg.chilledX0+16, cfg.chilledY+cfg.chilledH/2], aisleNo:null},
+    frozen:   {label:"Frozen",   x:cfg.frozenX, y:railBottomY+4, w:cfg.frozenW, h:rowH, anchor:[cfg.frozenX+cfg.frozenW/2, railBottomY+4+rowH/2], aisleNo:null},
+    checkout: {label:"Checkout", x:cfg.checkoutX, y:railBottomY+4, w:cfg.checkoutW, h:rowH, anchor:[cfg.checkoutX+cfg.checkoutW/2, railBottomY+4+rowH/2], aisleNo:null, lanes:cfg.checkoutLanes||3},
+    ...sixAisles(cfg.aisleX0, cfg.aisleX1, cfg.aisleY, cfg.aisleH, cfg.aisleGap),
+  };
+
+  return {
+    zones,
+    rails: {railX, railTopY, railBottomY, railRightX: cfg.aisleX1},
+    viewW: cfg.viewW, viewH: cfg.viewH,
+  };
+}
+
+function flipStore(store, flipX, flipY){
+  const {viewW, viewH} = store;
+  const fx = (x, w=0) => flipX ? (viewW - x - w) : x;
+  const fy = (y, h=0) => flipY ? (viewH - y - h) : y;
+  const fptX = x => flipX ? (viewW - x) : x;
+  const fptY = y => flipY ? (viewH - y) : y;
+
+  const zones = {};
+  for(const [key, z] of Object.entries(store.zones)){
+    zones[key] = {
+      ...z,
+      x: fx(z.x, z.w),
+      y: fy(z.y, z.h),
+      anchor: [fptX(z.anchor[0]), fptY(z.anchor[1])],
+    };
+  }
+  return {
+    ...store,
+    zones,
+    rails: {
+      railX: fptX(store.rails.railX),
+      railTopY: fptY(store.rails.railTopY),
+      railBottomY: fptY(store.rails.railBottomY),
+      railRightX: fptX(store.rails.railRightX),
+    },
+  };
+}
+
+const ZONE_ORDER = ["entrance","produce","bakery","meat","chilled","a1","a2","a3","a4","a5","a6","frozen","checkout"];
+
+const STORES = {
+  bt_finest: {
+    chain:"FairPrice Finest", branch:"Bukit Timah Plaza",
+    address:"1 Jalan Anak Bukit, #B1-01 & #B2-01", hours:"24 Hours", region:"West",
+    ...flipStore(makeStore({
+      colW:76, meatH:50, bakeryH:56, produceH:78, entranceGap:6, entranceW:50,
+      chilledX0:94, chilledX1:284, chilledY:16, chilledH:28,
+      aisleX0:94, aisleX1:284, aisleY:56, aisleH:126, aisleGap:5,
+      frozenX:94, frozenW:96, checkoutX:198, checkoutW:86, checkoutLanes:2,
+      viewW:292, viewH:288,
+    }), false, false),
+  },
+  amk_xtra: {
+    chain:"FairPrice Xtra", branch:"AMK Hub",
+    address:"53 Ang Mo Kio Ave 3, #B2-40", hours:"24 Hours", region:"North",
+    ...flipStore(makeStore({
+      colW:110, meatH:62, bakeryH:70, produceH:100, entranceGap:8, entranceW:60,
+      chilledX0:130, chilledX1:392, chilledY:16, chilledH:34,
+      aisleX0:130, aisleX1:392, aisleY:60, aisleH:176, aisleGap:7,
+      frozenX:130, frozenW:150, checkoutX:288, checkoutW:100, checkoutLanes:4,
+      viewW:400, viewH:308,
+    }), true, false),
+  },
+  toa_payoh: {
+    chain:"FairPrice", branch:"Toa Payoh Lorong 2",
+    address:"ETP2, 399 Toa Payoh Lorong 2", hours:"24 Hours", region:"Central",
+    ...flipStore(makeStore({
+      colW:100, meatH:56, bakeryH:62, produceH:90, entranceGap:6, entranceW:54,
+      chilledX0:118, chilledX1:332, chilledY:16, chilledH:30,
+      aisleX0:118, aisleX1:332, aisleY:54, aisleH:150, aisleGap:6,
+      frozenX:118, frozenW:104, checkoutX:230, checkoutW:102, checkoutLanes:3,
+      viewW:340, viewH:268,
+    }), false, true),
+  },
+  vivocity_xtra: {
+    chain:"FairPrice Xtra", branch:"VivoCity",
+    address:"1 HarbourFront Walk, #B2-23", hours:"8am – 11pm", region:"South",
+    ...flipStore(makeStore({
+      colW:94, meatH:70, bakeryH:60, produceH:112, entranceGap:8, entranceW:56,
+      chilledX0:112, chilledX1:372, chilledY:16, chilledH:32,
+      aisleX0:112, aisleX1:372, aisleY:58, aisleH:160, aisleGap:6,
+      frozenX:112, frozenW:130, checkoutX:270, checkoutW:98, checkoutLanes:3,
+      viewW:380, viewH:284,
+    }), true, true),
+  },
+  jurong_xtra: {
+    chain:"FairPrice Xtra", branch:"Jurong Point",
+    address:"1 Jurong West Central 2, #04-01", hours:"24 Hours", region:"West",
+    ...flipStore(makeStore({
+      colW:104, meatH:66, bakeryH:68, produceH:104, entranceGap:8, entranceW:58,
+      chilledX0:124, chilledX1:398, chilledY:16, chilledH:34,
+      aisleX0:124, aisleX1:398, aisleY:58, aisleH:182, aisleGap:7,
+      frozenX:124, frozenW:150, checkoutX:294, checkoutW:104, checkoutLanes:4,
+      viewW:408, viewH:308,
+    }), false, false),
+  },
+  tampines_fp: {
+    chain:"FairPrice", branch:"Tampines Mall",
+    address:"4 Tampines Central 5, #B1-08", hours:"8am – 10pm", region:"East",
+    ...flipStore(makeStore({
+      colW:82, meatH:52, bakeryH:58, produceH:80, entranceGap:6, entranceW:50,
+      chilledX0:100, chilledX1:308, chilledY:16, chilledH:28,
+      aisleX0:100, aisleX1:308, aisleY:54, aisleH:140, aisleGap:6,
+      frozenX:100, frozenW:100, checkoutX:212, checkoutW:96, checkoutLanes:3,
+      viewW:318, viewH:262,
+    }), true, false),
+  },
+  compass_finest: {
+    chain:"FairPrice Finest", branch:"Compass One",
+    address:"1 Sengkang Square, #B1-05", hours:"8am – 11pm", region:"Northeast",
+    ...flipStore(makeStore({
+      colW:88, meatH:58, bakeryH:64, produceH:96, entranceGap:6, entranceW:52,
+      chilledX0:106, chilledX1:330, chilledY:16, chilledH:30,
+      aisleX0:106, aisleX1:330, aisleY:56, aisleH:150, aisleGap:6,
+      frozenX:106, frozenW:112, checkoutX:224, checkoutW:98, checkoutLanes:3,
+      viewW:340, viewH:270,
+    }), false, true),
+  },
+  nex_xtra: {
+    chain:"FairPrice Xtra", branch:"NEX Serangoon",
+    address:"23 Serangoon Central, #B1-01", hours:"24 Hours", region:"Northeast",
+    ...flipStore(makeStore({
+      colW:112, meatH:72, bakeryH:74, produceH:118, entranceGap:8, entranceW:62,
+      chilledX0:134, chilledX1:406, chilledY:16, chilledH:36,
+      aisleX0:134, aisleX1:406, aisleY:62, aisleH:186, aisleGap:7,
+      frozenX:134, frozenW:158, checkoutX:302, checkoutW:106, checkoutLanes:4,
+      viewW:416, viewH:314,
+    }), true, true),
+  },
+  bedok_fp: {
+    chain:"FairPrice", branch:"Bedok Mall",
+    address:"311 New Upper Changi Road, #B1-01", hours:"8am – 10pm", region:"East",
+    ...flipStore(makeStore({
+      colW:78, meatH:48, bakeryH:54, produceH:74, entranceGap:6, entranceW:48,
+      chilledX0:94, chilledX1:296, chilledY:16, chilledH:26,
+      aisleX0:94, aisleX1:296, aisleY:52, aisleH:132, aisleGap:5,
+      frozenX:94, frozenW:94, checkoutX:202, checkoutW:88, checkoutLanes:2,
+      viewW:306, viewH:250,
+    }), false, false),
+  },
+  waterway_xtra: {
+    chain:"FairPrice Xtra", branch:"Waterway Point",
+    address:"83 Punggol Central, #B1-01", hours:"24 Hours", region:"Northeast",
+    ...flipStore(makeStore({
+      colW:98, meatH:64, bakeryH:66, produceH:98, entranceGap:8, entranceW:56,
+      chilledX0:118, chilledX1:360, chilledY:16, chilledH:32,
+      aisleX0:118, aisleX1:360, aisleY:58, aisleH:164, aisleGap:6,
+      frozenX:118, frozenW:126, checkoutX:262, checkoutW:96, checkoutLanes:3,
+      viewW:370, viewH:280,
+    }), true, false),
+  },
+};
+
+let currentStoreId = "bt_finest";
+let ZONES = STORES[currentStoreId].zones;
+
+const PRODUCTS = [
+  // ---- Fresh Produce ----
+  {id:1,  name:"Sumifru Philippines Banana",                cat:"Produce", zone:"produce", stock:"in", price:2.20},
+  {id:2,  name:"Pasar Seedless Red Watermelon",             cat:"Produce", zone:"produce", stock:"in", price:3.90},
+  {id:3,  name:"Harvest Field's China Lychee, 750g",        cat:"Produce", zone:"produce", stock:"low", price:3.60},
+  {id:4,  name:"Pasar Longan (Thailand)",                   cat:"Produce", zone:"produce", stock:"in", price:4.80},
+  {id:5,  name:"Thailand Honey Mango",                      cat:"Produce", zone:"produce", stock:"in", price:1.90},
+  {id:6,  name:"CocoThumb Fresh Coconut",                   cat:"Produce", zone:"produce", stock:"in", price:5.50},
+  {id:7,  name:"Argentina Salustiana Orange, 800g",         cat:"Produce", zone:"produce", stock:"in", price:4.20},
+  {id:8,  name:"Agroberries Premium Blueberries, 125g",     cat:"Produce", zone:"produce", stock:"low", price:5.90},
+  {id:9,  name:"USA Strawberries, 250g",                    cat:"Produce", zone:"produce", stock:"in", price:2.95},
+  {id:10, name:"Zespri NZ Sungold Kiwifruit, 4-pack",       cat:"Produce", zone:"produce", stock:"in", price:5.95},
+  {id:11, name:"Vegeponics Pesticide-Free Komatsuna, 200g", cat:"Produce", zone:"produce", stock:"in", price:1.50},
+  {id:12, name:"Churo Spinach Leaf (Ready To Cook), 500g",  cat:"Produce", zone:"produce", stock:"in", price:5.50},
+  {id:13, name:"SunnyFarm Green Peas, 1kg",                 cat:"Produce", zone:"produce", stock:"in", price:2.50},
+  {id:14, name:"Churo Diced Carrot, 500g",                  cat:"Produce", zone:"produce", stock:"in", price:5.80},
+  {id:15, name:"Churo Ready To Cook Broccoli, 1kg",         cat:"Produce", zone:"produce", stock:"out", price:3.20},
+  {id:16, name:"CB Sweet Corn (Grade A), 1kg",              cat:"Produce", zone:"produce", stock:"in", price:3.20},
+  {id:17, name:"Heritage Seedless Dates, 400g",             cat:"Produce", zone:"produce", stock:"in", price:6.90},
+
+  // ---- Bakery ----
+  {id:18, name:"FairPrice White Bread Enriched, 500g",      cat:"Bakery", zone:"bakery", stock:"in", price:4.95},
+  {id:19, name:"Gardenia Enriched White Bread, 600g",       cat:"Bakery", zone:"bakery", stock:"in", price:2.20},
+  {id:20, name:"Super Soft & Fine Wholemeal White Bread",   cat:"Bakery", zone:"bakery", stock:"in", price:3.50},
+  {id:21, name:"Churo Butter Croissant, 3x60g",             cat:"Bakery", zone:"bakery", stock:"in", price:2.60},
+  {id:22, name:"Cowhead Buttermilk Pancakes, 240g",         cat:"Bakery", zone:"bakery", stock:"low", price:2.50},
+  {id:23, name:"Kellogg's Eggo Frozen Waffles, Choc Chip 349g", cat:"Bakery", zone:"bakery", stock:"in", price:3.60},
+  {id:24, name:"Pasar Fresh Eggs, 10s",                     cat:"Bakery", zone:"bakery", stock:"low", price:3.90},
+  {id:25, name:"Chews Omega Fresh Eggs, 10s",               cat:"Bakery", zone:"bakery", stock:"in", price:2.50},
+  {id:26, name:"Dasoon Farm-Fresh Eggs, 10s",               cat:"Bakery", zone:"bakery", stock:"in", price:2.60},
+  {id:27, name:"FairPrice Kaya, Smooth 400g",               cat:"Bakery", zone:"bakery", stock:"out", price:1.80},
+
+  // ---- Meat & Seafood ----
+  {id:28, name:"FarmFresh Whole Chicken, Medium 1100g",     cat:"Meat & Seafood", zone:"meat", stock:"in", price:13.20},
+  {id:29, name:"FarmFresh Whole Chicken, Large 1200g",      cat:"Meat & Seafood", zone:"meat", stock:"in", price:8.20},
+  {id:30, name:"FarmFresh Chicken Breast Boneless, 200g",   cat:"Meat & Seafood", zone:"meat", stock:"in", price:9.95},
+  {id:31, name:"FarmFresh Chicken Thigh, 200g",             cat:"Meat & Seafood", zone:"meat", stock:"low", price:15.50},
+  {id:32, name:"FarmFresh Chicken Mid Wings, 200g",         cat:"Meat & Seafood", zone:"meat", stock:"in", price:5.50},
+  {id:33, name:"FarmFresh Chicken Drumstick, 200g",         cat:"Meat & Seafood", zone:"meat", stock:"in", price:8.90},
+  {id:34, name:"AW's Market Whole Chicken Cut, 1100g",      cat:"Meat & Seafood", zone:"meat", stock:"in", price:15.95},
+  {id:35, name:"AW's Market Chicken Leg Boneless, 200g",    cat:"Meat & Seafood", zone:"meat", stock:"in", price:12.90},
+  {id:36, name:"Kee Song Fresh Chicken – Minced, 300g",     cat:"Meat & Seafood", zone:"meat", stock:"in", price:7.90},
+  {id:37, name:"Serve by Hai Sia Norwegian Salmon Portion, 240g", cat:"Meat & Seafood", zone:"meat", stock:"out", price:11.95},
+  {id:38, name:"ST JAMES Scottish Smoked Salmon Gravadlax, 114g", cat:"Meat & Seafood", zone:"meat", stock:"in", price:9.95},
+  {id:39, name:"Serve by Hai Sia Barramundi Fillet, Fresh 240g",  cat:"Meat & Seafood", zone:"meat", stock:"in", price:14.90},
+  {id:40, name:"Serve by Hai Sia Batang Steaks, Fresh 240g",      cat:"Meat & Seafood", zone:"meat", stock:"in", price:11.20},
+  {id:41, name:"Aw's Market Fresh Golden Pomfret, 450g",    cat:"Meat & Seafood", zone:"meat", stock:"low", price:12.80},
+  {id:42, name:"Aw's Market Fresh XL Tiger Prawn, 150g",    cat:"Meat & Seafood", zone:"meat", stock:"in", price:7.95},
+  {id:43, name:"Catch Seafood Sea Prawns, 1kg",             cat:"Meat & Seafood", zone:"meat", stock:"in", price:9.50},
+  {id:44, name:"Catch Seafood Venus White Clam, 500g",      cat:"Meat & Seafood", zone:"meat", stock:"in", price:9.50},
+
+  // ---- Chilled & Dairy ----
+  {id:45, name:"F&N Magnolia Fresh Milk, 1L",               cat:"Chilled & Dairy", zone:"chilled", stock:"in", price:4.50},
+  {id:46, name:"Farm Fresh Milk (Malaysia), 1L",            cat:"Chilled & Dairy", zone:"chilled", stock:"in", price:3.60},
+  {id:47, name:"Greenfields Low Fat Milk, 1L",               cat:"Chilled & Dairy", zone:"chilled", stock:"low", price:3.80},
+  {id:48, name:"Meiji Low Fat Chocolate Milk, 2L",          cat:"Chilled & Dairy", zone:"chilled", stock:"in", price:4.95},
+  {id:49, name:"Farmhouse Low Fat Dark Chocolate Milk",     cat:"Chilled & Dairy", zone:"chilled", stock:"in", price:3.20},
+  {id:50, name:"FairPrice UHT Milk – Full Cream, 1L",       cat:"Chilled & Dairy", zone:"chilled", stock:"in", price:6.60},
+  {id:51, name:"Marigold UHT Packet Milk – Full Cream",     cat:"Chilled & Dairy", zone:"chilled", stock:"in", price:8.90},
+  {id:52, name:"Harvey Fresh UHT Milk, Lactose-Free 1L",    cat:"Chilled & Dairy", zone:"chilled", stock:"in", price:2.20},
+  {id:53, name:"Oatside Oat Milk, 1L",                      cat:"Chilled & Dairy", zone:"chilled", stock:"in", price:4.95},
+  {id:54, name:"Anchor Cheddar Cheese Slices",              cat:"Chilled & Dairy", zone:"chilled", stock:"out", price:6.50},
+  {id:55, name:"Vitagen Cultured Milk Drink, 5x125ml",      cat:"Chilled & Dairy", zone:"chilled", stock:"in", price:5.50},
+  {id:56, name:"Yakult Cultured Milk, 5x65ml",              cat:"Chilled & Dairy", zone:"chilled", stock:"in", price:5.50},
+
+  // ---- Beverages ----
+  {id:57, name:"FairPrice Pure Drinking Bottle Water, 12x1.5L", cat:"Beverages", zone:"a1", stock:"in", price:10.95},
+  {id:58, name:"Coca-Cola Can Drink – Zero Sugar, 12x320ml",    cat:"Beverages", zone:"a1", stock:"in", price:5.95},
+  {id:59, name:"100Plus Isotonic Drink, 6x325ml",               cat:"Beverages", zone:"a1", stock:"in", price:5.90},
+  {id:60, name:"Ice Cool Young Coconut Can Juice, 24x310ml",    cat:"Beverages", zone:"a1", stock:"low", price:3.95},
+  {id:61, name:"Ribena Regular, 24x200ml",                      cat:"Beverages", zone:"a1", stock:"in", price:3.90},
+  {id:62, name:"Milo Chocolate Malt Drink Powder, 900g",        cat:"Beverages", zone:"a1", stock:"in", price:10.80},
+  {id:63, name:"Milo 3-in-1 Instant Sachets, 15x27g",           cat:"Beverages", zone:"a1", stock:"in", price:10.60},
+  {id:64, name:"Nescafe Instant Coffee, 200g",                  cat:"Beverages", zone:"a1", stock:"in", price:6.60},
+  {id:65, name:"Lipton Yellow Label Tea, 100s",                 cat:"Beverages", zone:"a1", stock:"in", price:3.60},
+  {id:66, name:"Noah's Beetroot Carrot Ginger Juice, 12x260ml", cat:"Beverages", zone:"a1", stock:"in", price:12.50},
+  {id:67, name:"Pokka Green Tea, 6x500ml",                      cat:"Beverages", zone:"a1", stock:"out", price:7.80},
+
+  // ---- Snacks & Confectionery ----
+  {id:68, name:"Julie's Sandwich Biscuits – Peanut Butter, 360g", cat:"Snacks", zone:"a2", stock:"in", price:4.80},
+  {id:69, name:"Calbee Crispy Potato Chips – Hot & Spicy, 72g",   cat:"Snacks", zone:"a2", stock:"in", price:3.95},
+  {id:70, name:"Pringles Potato Crisps – Sour Cream & Onion, 134g", cat:"Snacks", zone:"a2", stock:"in", price:5.50},
+  {id:71, name:"Oreo Sandwich Cookie Multipack – Vanilla, 236.2g", cat:"Snacks", zone:"a2", stock:"in", price:2.90},
+  {id:72, name:"Munchy's Oat Krunch Crackers – Dark Chocolate, 208g", cat:"Snacks", zone:"a2", stock:"low", price:3.60},
+  {id:73, name:"M&M's Chocolate Candies – Peanut Funsize",        cat:"Snacks", zone:"a2", stock:"in", price:5.50},
+  {id:74, name:"Ritz Sandwich Biscuits – Cheese Cream, 243g",     cat:"Snacks", zone:"a2", stock:"in", price:2.50},
+  {id:75, name:"Doritos Tortilla Chips – Nacho Cheese, 190g",     cat:"Snacks", zone:"a2", stock:"in", price:3.50},
+  {id:76, name:"Lay's Potato Chips – Classic, 170g",              cat:"Snacks", zone:"a2", stock:"in", price:3.20},
+  {id:77, name:"Meiji Hello Panda Biscuits – Chocolate, 234g",    cat:"Snacks", zone:"a2", stock:"in", price:3.20},
+  {id:78, name:"Khong Guan Biscuits – Marie (Premium), 260g",     cat:"Snacks", zone:"a2", stock:"in", price:3.90},
+  {id:79, name:"FairPrice Roasted Cashew Nuts, 400g",             cat:"Snacks", zone:"a2", stock:"out", price:6.50},
+  {id:80, name:"FairPrice Potato Chips – Original, 165g",         cat:"Snacks", zone:"a2", stock:"in", price:2.60},
+  {id:81, name:"Twix Milk Chocolate Funsize Pack, 159g",          cat:"Snacks", zone:"a2", stock:"in", price:4.95},
+
+  // ---- Household ----
+  {id:82, name:"Dynamo Liquid Detergent – Odor Removal Refill, 2.4kg", cat:"Household", zone:"a3", stock:"in", price:12.60},
+  {id:83, name:"FairPrice Laundry Liquid Detergent – Anti-Bacterial, 1.8L", cat:"Household", zone:"a3", stock:"in", price:9.95},
+  {id:84, name:"Top Concentrated Liquid Detergent Refill – Anti-Bacterial, 1.6kg", cat:"Household", zone:"a3", stock:"low", price:20.95},
+  {id:85, name:"Selleys All-in-1 Laundry Pods – Lavender, 72s",   cat:"Household", zone:"a3", stock:"in", price:19.60},
+  {id:86, name:"Spinmatic Low Suds Detergent Powder – Anti-Bacterial, 5kg", cat:"Household", zone:"a3", stock:"in", price:4.80},
+  {id:87, name:"Attack Powder Detergent – Enzyme Power, 3kg",     cat:"Household", zone:"a3", stock:"in", price:12.80},
+  {id:88, name:"Persil Powder Detergent – Fibre Intelligent, 5kg", cat:"Household", zone:"a3", stock:"in", price:8.95},
+  {id:89, name:"FairPrice Triple Action Powder Detergent, 5.75kg", cat:"Household", zone:"a3", stock:"out", price:22.50},
+  {id:90, name:"L.L. Fabric Softener – White Tea, 600ml",         cat:"Household", zone:"a3", stock:"in", price:19.20},
+
+  // ---- Personal Care ----
+  {id:91, name:"Sunsilk Hair Shampoo – Smooth & Manageable, 625ml", cat:"Personal Care", zone:"a4", stock:"in", price:7.90},
+  {id:92, name:"Lifebuoy Antibacterial Body Wash – Cool Fresh, 920ml", cat:"Personal Care", zone:"a4", stock:"in", price:12.90},
+  {id:93, name:"Darlie Double Action Freshness Toothpaste, 4x175g", cat:"Personal Care", zone:"a4", stock:"in", price:5.80},
+  {id:94, name:"Dove Go Fresh Body Wash – Avocado x Calendula, 1L", cat:"Personal Care", zone:"a4", stock:"low", price:14.90},
+  {id:95, name:"Ginvera Gel Hand Soap – Lemongrass, 500ml",       cat:"Personal Care", zone:"a4", stock:"in", price:7.95},
+  {id:96, name:"Colgate Sensitive Pro Relief, 110g",              cat:"Personal Care", zone:"a4", stock:"in", price:3.90},
+  {id:97, name:"Kodomo Anti-Cavity Children's Toothpaste – Strawberry", cat:"Personal Care", zone:"a4", stock:"in", price:2.80},
+  {id:98, name:"Colgate Kids Toothpaste – Barbie",                cat:"Personal Care", zone:"a4", stock:"in", price:15.95},
+  {id:99, name:"Pigeon Baby Liquid Cleanser, 700ml",              cat:"Personal Care", zone:"a4", stock:"out", price:4.50},
+  {id:100,name:"Tollyjoy Baby Accessories Liquid Cleanser, 900ml",cat:"Personal Care", zone:"a4", stock:"in", price:11.90},
+
+  // ---- Rice & Cooking ----
+  {id:101,name:"SongHe Thai Fragrant Rice",                       cat:"Rice & Cooking", zone:"a5", stock:"in", price:21.60},
+  {id:102,name:"Royal Umbrella Thai Hom Mali Rice, 10kg",         cat:"Rice & Cooking", zone:"a5", stock:"in", price:28.80},
+  {id:103,name:"FairPrice Gold Thai Hom Mali Superior Fragrant Rice", cat:"Rice & Cooking", zone:"a5", stock:"in", price:27.95},
+  {id:104,name:"Naturel Organic Hom Mali Brown Rice, 2kg",        cat:"Rice & Cooking", zone:"a5", stock:"low", price:4.60},
+  {id:105,name:"FairPrice Thai Brown Unpolished Rice, 5kg",       cat:"Rice & Cooking", zone:"a5", stock:"in", price:10.50},
+  {id:106,name:"Pasar White Glutinous Rice, 300g",                cat:"Rice & Cooking", zone:"a5", stock:"in", price:20.50},
+  {id:107,name:"Shokaku Premium Sushi Rice, 4.5kg",               cat:"Rice & Cooking", zone:"a5", stock:"in", price:21.20},
+  {id:108,name:"Lee Kum Kee Light Soy Sauce, 640ml",              cat:"Rice & Cooking", zone:"a5", stock:"in", price:19.60},
+  {id:109,name:"FairPrice Cooking Oil – Corn, 2L",                cat:"Rice & Cooking", zone:"a5", stock:"in", price:12.20},
+
+  // ---- Canned & Instant ----
+  {id:110,name:"FairPrice Instant Noodles – Chicken, 5x70g",      cat:"Canned & Instant", zone:"a6", stock:"in", price:3.90},
+  {id:111,name:"FairPrice Instant Noodles – Curry, 5x70g",        cat:"Canned & Instant", zone:"a6", stock:"in", price:7.95},
+  {id:112,name:"FairPrice Instant Noodles – White Pepper, 5x70g", cat:"Canned & Instant", zone:"a6", stock:"in", price:2.50},
+  {id:113,name:"Prima Taste Curry Laksa La Mian, 168g",           cat:"Canned & Instant", zone:"a6", stock:"low", price:1.90},
+  {id:114,name:"Indomie Mi Goreng Fried Noodles, 5x85g",          cat:"Canned & Instant", zone:"a6", stock:"in", price:5.95},
+  {id:115,name:"MyKuali Penang White Curry Noodles, 115g",        cat:"Canned & Instant", zone:"a6", stock:"in", price:4.90},
+  {id:116,name:"Ayam Brand Sardines in Extra Virgin Olive Oil, 120g", cat:"Canned & Instant", zone:"a6", stock:"in", price:4.95},
+  {id:117,name:"Ayam Brand Tuna Flakes – Water (Light), 150g",    cat:"Canned & Instant", zone:"a6", stock:"in", price:5.95},
+  {id:118,name:"Maling Premium Luncheon Meat – Pork, 397g",       cat:"Canned & Instant", zone:"a6", stock:"in", price:6.80},
+  {id:119,name:"Narcissus Can Food – Whole Mushrooms, 425g",      cat:"Canned & Instant", zone:"a6", stock:"in", price:7.60},
+  {id:120,name:"FairPrice Baked Beans in Tomato Sauce, 420g",     cat:"Canned & Instant", zone:"a6", stock:"out", price:3.50},
+  {id:121,name:"FairPrice Fried Dace with Salted Black Bean, 184g", cat:"Canned & Instant", zone:"a6", stock:"in", price:7.80},
+
+  // ---- Frozen ----
+  {id:122,name:"FairPrice Frozen Fresh Mixed Vegetables, 1kg",    cat:"Frozen", zone:"frozen", stock:"in", price:9.20},
+  {id:123,name:"Watties Frozen Sweet Corn, 500g",                 cat:"Frozen", zone:"frozen", stock:"in", price:4.60},
+  {id:124,name:"FairPrice Frozen Fresh Garden Peas, 1kg",         cat:"Frozen", zone:"frozen", stock:"in", price:3.90},
+  {id:125,name:"Wattie's Rainbow Mix, 700g",                      cat:"Frozen", zone:"frozen", stock:"low", price:13.50},
+  {id:126,name:"Punched Foods Frozen Broccoli Florets, 1kg",      cat:"Frozen", zone:"frozen", stock:"in", price:3.50},
+  {id:127,name:"SunnyFarm Edamame Beans, 500g",                   cat:"Frozen", zone:"frozen", stock:"in", price:5.60},
+  {id:128,name:"Seaco Frozen Fish Fillet – Grouper, 500g",        cat:"Frozen", zone:"frozen", stock:"out", price:8.90},
+  {id:129,name:"Kizmiq Cuttlefish Chip Halal – Frozen, 500g",     cat:"Frozen", zone:"frozen", stock:"in", price:10.95},
+  {id:130,name:"FairPrice Potong Ice Cream – Chendol Red Bean, 6x65g", cat:"Frozen", zone:"frozen", stock:"in", price:7.50},
+
+  // ---- Local Hawker Essentials (added for Singaporean recipes) ----
+  {id:131,name:"Kara Coconut Milk (Santan), 200ml",              cat:"Canned & Instant", zone:"a6", stock:"in", price:2.10},
+  {id:132,name:"FairPrice Ikan Bilis (Dried Anchovies), 100g",   cat:"Canned & Instant", zone:"a6", stock:"in", price:3.80},
+  {id:133,name:"Woh Hup Nyonya Sambal Chilli Paste, 200g",       cat:"Canned & Instant", zone:"a6", stock:"in", price:3.20},
+  {id:134,name:"Pasar Cucumber, 500g",                            cat:"Produce", zone:"produce", stock:"in", price:1.30},
+  {id:135,name:"FairPrice Roasted Peanuts, 200g",                 cat:"Snacks", zone:"a2", stock:"in", price:2.80},
+  {id:136,name:"Fresh Flat Rice Noodles (Kway Teow), 500g",       cat:"Chilled & Dairy", zone:"chilled", stock:"in", price:2.60},
+  {id:137,name:"Pasar Beansprouts (Tau Geh), 200g",               cat:"Produce", zone:"produce", stock:"in", price:0.90},
+  {id:138,name:"Kim Joo Chinese Sausage (Lap Cheong), 225g",      cat:"Chilled & Dairy", zone:"chilled", stock:"in", price:5.90},
+  {id:139,name:"Fishball (Yong Tau Foo Style), 300g",             cat:"Chilled & Dairy", zone:"chilled", stock:"in", price:4.20},
+  {id:140,name:"Aw's Market Sri Lankan Mud Crab, ~600g",          cat:"Meat & Seafood", zone:"meat", stock:"low", price:24.90},
+  {id:141,name:"FairPrice Tomato Ketchup, 340g",                  cat:"Canned & Instant", zone:"a6", stock:"in", price:2.40},
+  {id:142,name:"Prima Taste Bak Kut Teh Herbal Spice Paste, 200g",cat:"Canned & Instant", zone:"a6", stock:"in", price:4.50},
+  {id:143,name:"FarmFresh Pork Ribs (Baby Back), 500g",           cat:"Meat & Seafood", zone:"meat", stock:"in", price:10.90},
+  {id:144,name:"Pasar Garlic (Whole Bulb), 250g",                 cat:"Produce", zone:"produce", stock:"in", price:1.60},
+  {id:145,name:"Golden Chef Frozen Roti Prata, 10pc",             cat:"Frozen", zone:"frozen", stock:"in", price:4.60},
+  {id:146,name:"Baba's Meat Curry Powder, 250g",                  cat:"Canned & Instant", zone:"a6", stock:"in", price:3.90},
+  {id:147,name:"Golden Chef Otah-Otah Fish Cake, 6pc",            cat:"Frozen", zone:"frozen", stock:"in", price:5.20},
+  {id:148,name:"Beancurd Puffs (Tau Pok), 200g",                  cat:"Chilled & Dairy", zone:"chilled", stock:"in", price:2.20},
+  {id:149,name:"Tamarind Paste (Assam), 200g",                    cat:"Canned & Instant", zone:"a6", stock:"low", price:2.60},
+  {id:150,name:"Bee Hoon Rice Vermicelli, 400g",                  cat:"Canned & Instant", zone:"a6", stock:"in", price:2.10},
+];
+
+const CATEGORIES = ["All", ...Array.from(new Set(PRODUCTS.map(p=>p.cat)))];
+
+const RECIPES = [
+  { id:"r1", name:"Chicken Fried Rice", photo:"Egg_Fried_rice.jpg",
+    desc:"Weeknight fried rice with egg, carrot and corn.",
+    time:"20 min", serves:2, items:[103,30,24,14,16,108,109] },
+  { id:"r2", name:"Pan-Seared Salmon & Greens", photo:null,
+    desc:"Salmon with soy-glazed spinach and corn.",
+    time:"25 min", serves:2, items:[37,12,16,108,109] },
+  { id:"r3", name:"Curry Laksa Night", photo:"Laksa.JPG",
+    desc:"Spicy curry laksa loaded with prawn and clams.",
+    time:"30 min", serves:2, items:[113,42,44,12] },
+  { id:"r4", name:"Sardines on Toast", photo:null,
+    desc:"Quick breakfast with sardines, egg and melted cheese.",
+    time:"15 min", serves:1, items:[116,18,24,54,45] },
+  { id:"r5", name:"Prawn & Veggie Stir-Fry", photo:null,
+    desc:"High-protein stir-fry with garden vegetables.",
+    time:"20 min", serves:2, items:[43,14,16,124,109,108] },
+  { id:"r6", name:"Weekend Pancakes", photo:null,
+    desc:"Fluffy buttermilk pancakes with strawberries.",
+    time:"15 min", serves:2, items:[22,24,45,9] },
+  { id:"r7", name:"Milo Dinosaur & Kaya Toast", photo:"Kaya toast dip into soft boiled egg.jpg",
+    desc:"Iced Milo mountain with classic kaya toast.",
+    time:"10 min", serves:2, items:[18,27,45,62] },
+  { id:"r8", name:"Egg & Cheddar Toastie", photo:null,
+    desc:"Grilled cheese and egg sandwich, done properly.",
+    time:"12 min", serves:1, items:[18,24,54] },
+  { id:"r9", name:"BBQ Chicken Wings & Rice", photo:null,
+    desc:"Soy-glazed chicken wings over fragrant rice.",
+    time:"35 min", serves:2, items:[32,108,109,101] },
+  { id:"r10", name:"Tuna Rice Bowl", photo:null,
+    desc:"Pantry tuna over sushi rice with mixed vegetables.",
+    time:"15 min", serves:1, items:[117,107,122,108] },
+  { id:"r11", name:"Vegetarian Fried Rice", photo:"Egg_Fried_rice.jpg",
+    desc:"Brown rice fried up with egg, carrot and corn.",
+    time:"20 min", serves:2, items:[105,24,14,16,122,109,108] },
+  { id:"r12", name:"Seafood Boil", photo:null,
+    desc:"Clams, prawns and sweetcorn in a garlicky butter broth.",
+    time:"25 min", serves:2, items:[44,43,42,16,109] },
+  { id:"r13", name:"Movie Night Snacks", photo:null,
+    desc:"Chips, chocolate and drinks for a night on the couch.",
+    time:"5 min", serves:4, items:[75,76,73,58,60] },
+  { id:"r14", name:"Chicken Curry & Rice", photo:"Chicken curry.jpg",
+    desc:"Home-style chicken curry over steamed rice.",
+    time:"40 min", serves:3, items:[28,14,101,109,108] },
+  { id:"r15", name:"Prawn Noodle Soup", photo:null,
+    desc:"Penang-style curry noodles with prawn, clam and greens.",
+    time:"25 min", serves:2, items:[115,42,44,12] },
+
+  // ---- Singaporean hawker classics ----
+  { id:"r16", name:"Nasi Lemak", photo:"Nasi lemak on banana leaf.jpg",
+    desc:"Coconut rice with crispy anchovies, egg, peanuts and sambal.",
+    time:"35 min", serves:2, items:[101,131,132,24,134,133,135] },
+  { id:"r17", name:"Char Kway Teow", photo:"Charkwayteow.JPG",
+    desc:"Wok-fried flat noodles with sausage, egg and beansprouts.",
+    time:"20 min", serves:2, items:[136,137,138,139,24,108] },
+  { id:"r18", name:"Singapore Chilli Crab", photo:"Chilli Crab.JPG",
+    desc:"Whole mud crab in a sweet-spicy tomato and egg gravy.",
+    time:"40 min", serves:2, items:[140,24,141,133,108,144] },
+  { id:"r19", name:"Bak Kut Teh", photo:"Bak Kut Teh, Singapore.JPG",
+    desc:"Peppery pork rib soup simmered with garlic, served with rice.",
+    time:"1 hr", serves:3, items:[143,142,144,101] },
+  { id:"r20", name:"Roti Prata & Chicken Curry", photo:"Roti Prata Curry Large.JPG",
+    desc:"Flaky griddled prata dipped in home-style chicken curry.",
+    time:"30 min", serves:2, items:[145,146,31,14,131] },
+  { id:"r21", name:"Otah-Otah with Coconut Rice", photo:"Otak-otak.jpg",
+    desc:"Grilled spiced fish cake served with fragrant coconut rice.",
+    time:"20 min", serves:2, items:[147,101,131,134] },
+  { id:"r22", name:"Rojak", photo:"Fruit Rojak.jpg",
+    desc:"Crunchy fruit-and-vegetable salad in a sweet prawn-paste dressing.",
+    time:"15 min", serves:2, items:[134,137,148,135,133] },
+  { id:"r23", name:"Mee Siam", photo:"Mee siam.jpg",
+    desc:"Tangy tamarind rice vermicelli with tau pok and beansprouts.",
+    time:"25 min", serves:2, items:[150,149,148,137,24] },
+];
+let activeCat = "All";
+let selected = new Set();
+let openRecipe = null;
+
+/* ===================== SHOP SCREEN ===================== */
+function renderCatRow(){
+  const el = document.getElementById('catrow');
+  el.innerHTML = CATEGORIES.map(c=>
+    `<div class="catchip ${c===activeCat?'active':''}" onclick="setCat('${c.replace(/'/g,"\\'")}')">${c}</div>`
+  ).join('');
+}
+function setCat(c){ activeCat = c; renderCatRow(); renderProducts(); }
+
+function stockBadge(s){
+  if(s==="in") return `<span class="badge in">IN STOCK</span>`;
+  if(s==="low") return `<span class="badge low">LOW STOCK</span>`;
+  return `<span class="badge out">OUT OF STOCK</span>`;
+}
+
+function renderProducts(){
+  const q = document.getElementById('searchbox').value.trim().toLowerCase();
+  const list = document.getElementById('productlist');
+  const filtered = PRODUCTS.filter(p=>{
+    const matchCat = activeCat==="All" || p.cat===activeCat;
+    const matchQ = !q || p.name.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+
+  if(filtered.length===0){
+    list.innerHTML = `<div class="empty">No products match that search.</div>`;
+  } else {
+    const groups = {};
+    filtered.forEach(p=>{
+      const zl = ZONES[p.zone].label;
+      (groups[zl] = groups[zl] || []).push(p);
+    });
+    list.innerHTML = Object.entries(groups).map(([zoneLabel, items])=>`
+      <div class="zone-label">${zoneLabel}</div>
+      ${items.map(p=>`
+        <div class="product ${selected.has(p.id)?'selected':''}" onclick="toggle(${p.id})">
+          <div class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></div>
+          <div class="pinfo">
+            <div class="pname">${p.name}</div>
+            <div class="pmeta">${p.cat} · $${p.price.toFixed(2)}</div>
+          </div>
+          ${stockBadge(p.stock)}
+        </div>
+      `).join('')}
+    `).join('');
+  }
+  updateFooter();
+}
+
+function toggle(id){
+  if(selected.has(id)) selected.delete(id); else selected.add(id);
+  renderProducts();
+  if(openRecipe) renderRecipes();
+}
+
+function updateFooter(){
+  const n = selected.size;
+  const total = PRODUCTS.filter(p=>selected.has(p.id)).reduce((sum,p)=>sum+p.price,0);
+  document.querySelector('#selcount span').textContent = n;
+  document.getElementById('selcount').innerHTML = `<span>${n}</span> selected · $${total.toFixed(2)}`;
+  document.getElementById('buildbtn').disabled = n===0;
+  const dot = document.getElementById('traildot');
+  if(n>0){ dot.style.display='flex'; dot.textContent = n; } else { dot.style.display='none'; }
+}
+
+/* ===================== RECIPES SCREEN ===================== */
+function commonsUrl(filename, width){
+  return `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(filename)}?width=${width}`;
+}
+function recipePhotoTile(r, size){
+  const cls = size === 'lg' ? 'recipe-photo-lg' : 'recipe-photo';
+  const w = size === 'lg' ? 800 : 400;
+  const fallback = `<span class="ph-fallback">${r.name.charAt(0)}</span>`;
+  if(!r.photo){
+    return `<div class="${cls}">${fallback}</div>`;
+  }
+  return `<div class="${cls}">
+    <img src="${commonsUrl(r.photo, w)}" alt="${r.name}" loading="lazy"
+      onerror="this.parentElement.innerHTML='${fallback.replace(/'/g,"\\'")}';">
+  </div>`;
+}
+
+function renderRecipes(){
+  const el = document.getElementById('recipescroll');
+
+  if(!openRecipe){
+    el.innerHTML = `
+      <div class="eyebrow">Cook something</div>
+      <h1>Shop by recipe</h1>
+      <p class="sub">Pick a dish and we'll queue up every ingredient for your trail. Photos courtesy of Wikimedia Commons.</p>
+      <div class="recipe-grid">
+        ${RECIPES.map(r=>{
+          const items = r.items.map(id=>PRODUCTS.find(p=>p.id===id));
+          const warnCount = items.filter(p=>p.stock!=="in").length;
+          return `
+            <div class="recipe-card" onclick="openRecipeDetail('${r.id}')">
+              ${recipePhotoTile(r, 'sm')}
+              <div class="recipe-name">${r.name}</div>
+              <div class="recipe-desc">${r.desc}</div>
+              <div class="recipe-meta ${warnCount?'warn':''}">${items.length} ingredients · ${r.time}${warnCount?` · ${warnCount} low/out`:''}</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  } else {
+    const r = RECIPES.find(x=>x.id===openRecipe);
+    const items = r.items.map(id=>PRODUCTS.find(p=>p.id===id));
+    const total = items.reduce((s,p)=>s+p.price,0);
+    el.innerHTML = `
+      <div class="backrow" onclick="closeRecipeDetail()">← All recipes</div>
+      <div class="eyebrow">${r.time} · Serves ${r.serves}</div>
+      <h1>${r.name}</h1>
+      ${recipePhotoTile(r, 'lg')}
+      <p class="sub">${r.desc}</p>
+      <div class="zone-label">Ingredients — $${total.toFixed(2)} total</div>
+      <div>
+        ${items.map(p=>`
+          <div class="product ${selected.has(p.id)?'selected':''}" onclick="toggle(${p.id})">
+            <div class="check"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></div>
+            <div class="pinfo">
+              <div class="pname">${p.name}</div>
+              <div class="pmeta">${p.cat} · $${p.price.toFixed(2)}</div>
+            </div>
+            ${stockBadge(p.stock)}
+          </div>
+        `).join('')}
+      </div>
+      <p class="sub" style="margin-top:12px;">Uncheck anything you already have at home.</p>
+    `;
+  }
+  updateRecipeFooter();
+}
+
+function openRecipeDetail(id){
+  openRecipe = id;
+  const r = RECIPES.find(x=>x.id===id);
+  r.items.forEach(pid=>selected.add(pid));
+  renderRecipes();
+  renderProducts();
+}
+
+function closeRecipeDetail(){
+  openRecipe = null;
+  renderRecipes();
+}
+
+function updateRecipeFooter(){
+  const footer = document.getElementById('recipefooter');
+  if(!openRecipe){ footer.style.display='none'; return; }
+  footer.style.display='flex';
+  const r = RECIPES.find(x=>x.id===openRecipe);
+  const items = r.items.map(id=>PRODUCTS.find(p=>p.id===id));
+  const selCount = items.filter(p=>selected.has(p.id)).length;
+  const total = items.filter(p=>selected.has(p.id)).reduce((s,p)=>s+p.price,0);
+  document.getElementById('recipetotal').textContent = `${selCount}/${items.length} added · $${total.toFixed(2)}`;
+}
+
+/* ===================== TRAIL SCREEN ===================== */
+function findSwap(product){
+  return PRODUCTS.find(p=> p.cat===product.cat && p.stock!=="out" && p.id!==product.id);
+}
+
+function buildRoutePoints(zonesWithItems){
+  const {railX: RAIL_X, railTopY: RAIL_TOP_Y, railBottomY: RAIL_BOTTOM_Y, railRightX: RAIL_RIGHT_X} = STORES[currentStoreId].rails;
+  const TOP_RAIL_ZONES = ['chilled','a1','a2','a3','a4','a5','a6'];
+
+  const needsSpine = ['produce','bakery','meat'].some(z=>zonesWithItems.has(z));
+  const neededTopRail = TOP_RAIL_ZONES.filter(z=>zonesWithItems.has(z));
+  const needsTopRail = neededTopRail.length>0;
+  const needsFrozen = zonesWithItems.has('frozen');
+  const lastNeededTopRailZone = neededTopRail.length ? neededTopRail[neededTopRail.length-1] : null;
+
+  if(!needsSpine && !needsTopRail){
+    const pts = [];
+    const add = (x,y)=>pts.push([x,y]);
+    add(...ZONES.entrance.anchor);
+    add(RAIL_X, ZONES.entrance.anchor[1]);
+    add(RAIL_X, RAIL_BOTTOM_Y);
+    if(needsFrozen){
+      add(ZONES.frozen.anchor[0], RAIL_BOTTOM_Y);
+      add(...ZONES.frozen.anchor);
+      add(ZONES.frozen.anchor[0], RAIL_BOTTOM_Y);
+    }
+    add(ZONES.checkout.anchor[0], RAIL_BOTTOM_Y);
+    add(...ZONES.checkout.anchor);
+    return pts;
+  }
+
+  const buildCandidate = (sweepToFarWall) => {
+    const pts = [];
+    const add = (x,y)=>pts.push([x,y]);
+    const visit = (zoneKey, railX, railY)=>{
+      add(railX, railY);
+      if(zonesWithItems.has(zoneKey)){
+        const [ax,ay] = ZONES[zoneKey].anchor;
+        add(ax,ay);
+        add(railX,railY);
+      }
+    };
+
+    add(...ZONES.entrance.anchor);
+    add(RAIL_X, ZONES.entrance.anchor[1]);
+
+    let cutX = RAIL_X;
+    const spineZones = ['produce', 'bakery', 'meat'];
+
+    if(sweepToFarWall){
+      spineZones.forEach(z => visit(z, RAIL_X, ZONES[z].anchor[1]));
+      add(RAIL_X, RAIL_TOP_Y);
+      TOP_RAIL_ZONES.forEach(z=>visit(z, ZONES[z].anchor[0], RAIL_TOP_Y));
+      cutX = RAIL_RIGHT_X;
+      add(RAIL_RIGHT_X, RAIL_TOP_Y);
+    } else if(needsTopRail){
+      spineZones.forEach(z => visit(z, RAIL_X, ZONES[z].anchor[1]));
+      add(RAIL_X, RAIL_TOP_Y);
+      for(const z of TOP_RAIL_ZONES){
+        visit(z, ZONES[z].anchor[0], RAIL_TOP_Y);
+        if(zonesWithItems.has(z)) cutX = ZONES[z].anchor[0];
+        if(z === lastNeededTopRailZone) break;
+      }
+    } else {
+      const neededSpine = spineZones.filter(z => zonesWithItems.has(z));
+      const maxSpineZone = neededSpine.length ? neededSpine[neededSpine.length - 1] : null;
+      if (maxSpineZone) {
+        for (const z of spineZones) {
+          visit(z, RAIL_X, ZONES[z].anchor[1]);
+          if (z === maxSpineZone) break;
+        }
+      }
+      cutX = RAIL_X;
+    }
+
+    add(cutX, RAIL_BOTTOM_Y);
+    if(needsFrozen){
+      visit('frozen', ZONES.frozen.anchor[0], RAIL_BOTTOM_Y);
+    }
+    add(ZONES.checkout.anchor[0], RAIL_BOTTOM_Y);
+    add(...ZONES.checkout.anchor);
+    return pts;
+  };
+
+  const scaleX = 106 / STORES[currentStoreId].viewW;
+  const scaleY = 50 / STORES[currentStoreId].viewH;
+  const pathLength = (p) => {
+    let d = 0;
+    for(let i=1;i<p.length;i++){
+      d += Math.hypot((p[i][0]-p[i-1][0])*scaleX, (p[i][1]-p[i-1][1])*scaleY);
+    }
+    return d;
+  };
+
+  const viaFarWall = buildCandidate(true);
+  const viaCutThrough = buildCandidate(false);
+
+  return pathLength(viaCutThrough) <= pathLength(viaFarWall) ? viaCutThrough : viaFarWall;
+}
+
+function buildTrail(){
+  const items = PRODUCTS.filter(p=>selected.has(p.id));
+  const scroll = document.getElementById('trailscroll');
+  const footer = document.getElementById('trailfooter');
+
+  if(items.length===0){
+    scroll.innerHTML = `<div class="scroll"><div class="empty">Your trail is empty.<br>Pick a few products in Shop first.
+      <div><button class="cta" onclick="goTo('shop')">Go pick products →</button></div>
+    </div></div>`;
+    footer.style.display='none';
+    return;
+  }
+  footer.style.display='flex';
+
+  const zonesWithItems = new Set(items.map(p=>p.zone));
+  const visitOrder = ZONE_ORDER.filter(z => z==="entrance" || z==="checkout" || zonesWithItems.has(z));
+  const stopOrder = ZONE_ORDER.filter(z => zonesWithItems.has(z));
+
+  const pts = buildRoutePoints(zonesWithItems);
+  const d = "M" + pts.map(pt=>pt.join(",")).join(" L");
+
+  const swaps = items.filter(p=>p.stock==="out").length;
+  
+  // Apply accurate distance calculation using scale mapping
+  const scaleX = 106 / STORES[currentStoreId].viewW;
+  const scaleY = 50 / STORES[currentStoreId].viewH;
+  let trueMeters = 0;
+  for(let i=1;i<pts.length;i++){
+    trueMeters += Math.hypot((pts[i][0]-pts[i-1][0])*scaleX, (pts[i][1]-pts[i-1][1])*scaleY);
+  }
+  const dist = Math.round(trueMeters);
+  
+  // Apply new time calculation constraints
+  const grabbingTime = (zonesWithItems.size * 2) + ((items.length - zonesWithItems.size) * 1);
+  const walkingTime = trueMeters / 42;
+  const mins = Math.round(grabbingTime + walkingTime);
+  
+  const totalPrice = items.reduce((sum,p)=>sum+p.price,0);
+
+  const stops = stopOrder.map((z,idx)=>({
+    zone:z,
+    num:idx+1,
+    label:ZONES[z].label,
+    aisleNo:ZONES[z].aisleNo,
+    items: items.filter(p=>p.zone===z)
+  }));
+
+  scroll.innerHTML = `
+    <div class="eyebrow">Your trail</div>
+    <h1>${stops.length} stop${stops.length>1?'s':''}, shortest walk</h1>
+    <p class="sub">Grouped stop-by-stop in the order you'll walk them, so you're never backtracking.</p>
+
+    <div class="stat-row">
+      <div class="stat"><div class="num">${dist}m</div><div class="lbl">Walking distance</div></div>
+      <div class="stat"><div class="num">${mins} min</div><div class="lbl">Est. time</div></div>
+      <div class="stat"><div class="num">$${totalPrice.toFixed(2)}</div><div class="lbl">Total price</div></div>
+    </div>
+    ${swaps>0 ? `<p class="sub" style="margin-top:8px; color:var(--brand);">${swaps} item${swaps===1?'':'s'} out of stock — swap suggestions below.</p>` : ``}
+
+    <div class="mapwrap" id="mapwrap">
+      <svg viewBox="0 0 ${STORES[currentStoreId].viewW} ${STORES[currentStoreId].viewH}" width="100%" height="auto">
+        <rect x="4" y="4" width="${STORES[currentStoreId].viewW-8}" height="${STORES[currentStoreId].viewH-8}" rx="3" fill="#FAFAF8" stroke="#D3D2CC" stroke-width="2"/>
+        <g>
+          ${Object.entries(ZONES).filter(([k])=>k!=="entrance"&&k!=="checkout").map(([k,z])=>`
+            <rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="3"
+              fill="${zonesWithItems.has(k) ? '#FCEAE8' : '#EDEDE8'}"
+              stroke="${zonesWithItems.has(k) ? '#E1251B' : '#D3D2CC'}" stroke-width="1.3"/>
+          `).join('')}
+        </g>
+        <g stroke="#D3D2CC" stroke-width="1">
+          ${["a1","a2","a3","a4","a5","a6"].map(k=>{
+            const z = ZONES[k];
+            const rows = 4;
+            let lines = "";
+            for(let i=1;i<rows;i++){
+              const yy = z.y + (z.h/rows)*i;
+              lines += `<line x1="${z.x+3}" y1="${yy}" x2="${z.x+z.w-3}" y2="${yy}" stroke-dasharray="2,2" opacity="0.35"/>`;
+            }
+            return lines;
+          }).join('')}
+        </g>
+        <g fill="${zonesWithItems.has('produce')?'#F6CFC9':'#E1E1DB'}" stroke="${zonesWithItems.has('produce')?'#E1251B':'#C7C6C0'}" stroke-width="1">
+          <rect x="${ZONES.produce.x+8}" y="${ZONES.produce.y+10}" width="${ZONES.produce.w-16}" height="16" rx="8"/>
+          <rect x="${ZONES.produce.x+8}" y="${ZONES.produce.y+34}" width="${ZONES.produce.w-16}" height="16" rx="8"/>
+          <rect x="${ZONES.produce.x+8}" y="${ZONES.produce.y+58}" width="${ZONES.produce.w-16}" height="16" rx="8"/>
+        </g>
+        <rect x="${ZONES.meat.x+8}" y="${ZONES.meat.y+ZONES.meat.h-16}" width="${ZONES.meat.w-16}" height="9" rx="2"
+          fill="${zonesWithItems.has('meat')?'#F6CFC9':'#E1E1DB'}" stroke="${zonesWithItems.has('meat')?'#E1251B':'#C7C6C0'}" stroke-width="1"/>
+        <g stroke="${zonesWithItems.has('chilled')?'#E1251B':'#D3D2CC'}" stroke-width="1" opacity="0.5">
+          ${Array.from({length:6}).map((_,i)=>{
+            const xx = ZONES.chilled.x + (ZONES.chilled.w/6)*(i+0.5);
+            return `<line x1="${xx}" y1="${ZONES.chilled.y+4}" x2="${xx}" y2="${ZONES.chilled.y+ZONES.chilled.h-4}"/>`;
+          }).join('')}
+        </g>
+        <g stroke="${zonesWithItems.has('frozen')?'#E1251B':'#D3D2CC'}" stroke-width="1" opacity="0.5">
+          ${Array.from({length:4}).map((_,i)=>{
+            const xx = ZONES.frozen.x + (ZONES.frozen.w/4)*(i+0.5);
+            return `<line x1="${xx}" y1="${ZONES.frozen.y+4}" x2="${xx}" y2="${ZONES.frozen.y+ZONES.frozen.h-4}"/>`;
+          }).join('')}
+        </g>
+        <g>
+          ${Array.from({length:ZONES.checkout.lanes||3}).map((_,i)=>{
+            const n = ZONES.checkout.lanes||3;
+            const cw = (ZONES.checkout.w-8)/n;
+            const cx = ZONES.checkout.x + 4 + i*cw;
+            return `
+              <rect x="${cx}" y="${ZONES.checkout.y+4}" width="${cw-4}" height="${ZONES.checkout.h-8}" rx="2"
+                fill="#EDEDE8" stroke="#D3D2CC" stroke-width="1.2"/>
+              <circle cx="${cx+(cw-4)/2}" cy="${ZONES.checkout.y+ZONES.checkout.h/2}" r="2" fill="#9A9A94"/>
+            `;
+          }).join('')}
+        </g>
+        <g font-family="IBM Plex Mono" font-size="6.6" fill="#8B8B85">
+          ${Object.entries(ZONES).filter(([k])=>k!=="entrance"&&k!=="checkout").map(([k,z])=>`
+            <text x="${z.x+4}" y="${z.y+10}" fill="${zonesWithItems.has(k)?'#B31C13':'#9A9A94'}" font-weight="${zonesWithItems.has(k)?'600':'400'}">${z.aisleNo?`AISLE ${z.aisleNo}`:z.label.toUpperCase()}</text>
+          `).join('')}
+          <text x="${ZONES.checkout.x+4}" y="${ZONES.checkout.y-4}" fill="#8B8B85" font-weight="600">CHECKOUT</text>
+        </g>
+        <rect x="${ZONES.entrance.x}" y="${ZONES.entrance.y-3}" width="${ZONES.entrance.w}" height="6" fill="#FAFAF8"/>
+        ${(() => {
+          const vh = STORES[currentStoreId].viewH;
+          const nearTop = (ZONES.checkout.y + ZONES.checkout.h/2) < vh/2;
+          const slitY = nearTop ? -3 : vh-9;
+          const labelY = nearTop ? 10 : vh-2;
+          return `
+            <rect x="${ZONES.checkout.x+ZONES.checkout.w-40}" y="${slitY}" width="40" height="6" fill="#FAFAF8"/>
+            <text x="${ZONES.checkout.x+ZONES.checkout.w-20}" y="${labelY}" font-family="IBM Plex Mono" font-size="7.5" fill="#1B1B1B" text-anchor="middle">OUT</text>
+          `;
+        })()}
+        <circle cx="${ZONES.entrance.anchor[0]}" cy="${ZONES.entrance.anchor[1]}" r="4" fill="#1B1B1B"/>
+        <text x="${ZONES.entrance.anchor[0]}" y="${ZONES.entrance.anchor[1]+14}" font-family="IBM Plex Mono" font-size="7.5" fill="#1B1B1B" text-anchor="middle">IN</text>
+
+        <path id="trailpath" d="${d}" fill="none" stroke="#E1251B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        ${stops.map(s=>{
+          const [x,y] = ZONES[s.zone].anchor;
+          return `<circle cx="${x}" cy="${y}" r="9" fill="#E1251B" stroke="#fff" stroke-width="2"/>
+            <text x="${x}" y="${y+3.2}" font-family="IBM Plex Mono" font-size="9" font-weight="700" fill="#fff" text-anchor="middle">${s.num}</text>`;
+        }).join('')}
+      </svg>
+    </div>
+
+    <div class="route-list">
+      ${stops.map(s=>{
+        const stopHasIssue = s.items.some(p=>p.stock!=="in");
+        return `
+        <div class="route-stop">
+          <div class="stop-header">
+            <div class="stop-num">${s.num}</div>
+            <div class="stop-title">
+              <div class="name">${s.aisleNo?`Aisle ${s.aisleNo} · `:''}${s.label}</div>
+              <div class="count">${s.items.length} item${s.items.length>1?'s':''}${stopHasIssue?' · check stock':''}</div>
+            </div>
+          </div>
+          <div class="stop-items">
+            ${s.items.map(p=>{
+              const swap = p.stock==="out" ? findSwap(p) : null;
+              return `
+              <div class="item-row">
+                <div class="item-top">
+                  <span class="iname">${p.name}</span>
+                  <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                    ${stockBadge(p.stock)}
+                    <button class="remove-btn" onclick="removeItem(${p.id})" title="Remove from trail">✕</button>
+                  </div>
+                </div>
+                <div class="item-price">$${p.price.toFixed(2)}</div>
+                ${swap ? `
+                  <div class="swap" id="swap-${p.id}">
+                    Swap for ${swap.name} — same section
+                    <button onclick="doSwap(${p.id}, this)">Swap it</button>
+                  </div>` : ``}
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div style="height:6px;"></div>
+  `;
+
+  document.getElementById('trailtotal').innerHTML = `$${totalPrice.toFixed(2)} <span style="color:var(--ink-soft); font-weight:500;">total</span>`;
+
+  const mw = document.getElementById('mapwrap');
+  mw.classList.remove('drawn');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>mw.classList.add('drawn')));
+}
+
+function removeItem(id){
+  selected.delete(id);
+  renderProducts();
+  if(openRecipe) renderRecipes();
+  buildTrail();
+}
+
+function doSwap(id, btn){
+  const box = document.getElementById('swap-'+id);
+  box.style.background = '#E4EFE7';
+  box.style.color = '#4F8264';
+  btn.textContent = 'Swapped';
+  btn.style.background = '#4F8264';
+  btn.disabled = true;
+}
+
+/* ===================== OUTLET PICKER ===================== */
+function formatBadgeColor(chain){
+  if(chain==="FairPrice Xtra") return "#B31C13";
+  if(chain==="FairPrice Finest") return "#00767A";
+  return "#767671";
+}
+function formatInitials(chain){
+  if(chain==="FairPrice Xtra") return "XTRA";
+  if(chain==="FairPrice Finest") return "FINE";
+  return "FP";
+}
+function updateStorepickLabel(){
+  const s = STORES[currentStoreId];
+  document.getElementById('storepick-branch').textContent = s.branch;
+  document.getElementById('storepick-format').textContent = s.chain;
+}
+function renderStorePicker(){
+  const list = document.getElementById('pickerlist');
+  list.innerHTML = Object.entries(STORES).map(([id,s])=>`
+    <button class="store-card ${id===currentStoreId?'active':''}" onclick="selectStore('${id}')">
+      <div class="sc-badge" style="background:${formatBadgeColor(s.chain)};">${formatInitials(s.chain)}</div>
+      <div class="sc-body">
+        <div class="sc-name">${s.branch}</div>
+        <div class="sc-addr">${s.address}</div>
+        <div class="sc-meta">${s.chain} · ${s.region} · ${s.hours}</div>
+      </div>
+      <div class="sc-check">${id===currentStoreId ? '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4"><path d="M20 6L9 17l-5-5"/></svg>' : ''}</div>
+    </button>
+  `).join('');
+}
+function openStorePicker(){
+  renderStorePicker();
+  document.getElementById('pickeroverlay').classList.add('open');
+}
+function closeStorePicker(){
+  document.getElementById('pickeroverlay').classList.remove('open');
+}
+function selectStore(id){
+  if(id===currentStoreId){ closeStorePicker(); return; }
+  currentStoreId = id;
+  ZONES = STORES[id].zones;
+  updateStorepickLabel();
+  closeStorePicker();
+  renderProducts();
+  const trailScreen = document.getElementById('screen-trail');
+  if(trailScreen && trailScreen.classList.contains('active')) buildTrail();
+}
+
+/* ===================== NAV ===================== */
+function goTo(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===name));
+  if(name==='trail') buildTrail();
+  if(name==='recipes') renderRecipes();
+}
+
+/* ===================== VOICE ASSISTANT ===================== */
+/* Tap the mic once to start listening, tap again to stop (or it stops
+   itself after you finish a phrase). Every action is confirmed out loud
+   with speech synthesis so someone who can't see the screen still knows
+   what happened. Supported commands (said naturally, in any phrasing
+   that contains these words):
+     "add oat milk"            -> adds a matching product to the list
+     "remove oat milk"         -> removes it again
+     "search / find eggs"      -> filters the product list
+     "what's in my list" / "read my list"
+     "build my trail" / "go to trail"
+     "read my trail" / "read directions" / "read my route"
+     "go to shop" / "go to recipes"
+     "help" / "what can I say"                                            */
+
+const synth = window.speechSynthesis;
+const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+let isListening = false;
+
+function speak(text){
+  if(!synth) return;
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 0.98;
+  u.pitch = 1;
+  synth.speak(u);
+}
+
+function showVoicePanel(label, text){
+  const panel = document.getElementById('voicePanel');
+  document.getElementById('voicePanelLabel').textContent = label;
+  document.getElementById('voicePanelText').textContent = text;
+  panel.classList.add('open');
+}
+function hideVoicePanel(){
+  document.getElementById('voicePanel').classList.remove('open');
+}
+
+function setListeningUI(on){
+  isListening = on;
+  document.getElementById('voiceFab').classList.toggle('listening', on);
+}
+
+function toggleVoice(){
+  if(!SpeechRecognitionAPI){
+    showVoicePanel('Not supported', "Voice commands need Chrome, Edge, or Safari on this device. Your screen reader (VoiceOver / TalkBack) will still work normally with this app.");
+    speak("Voice commands aren't supported in this browser. Please try Chrome or Safari.");
+    document.getElementById('voiceFab').classList.add('unsupported');
+    return;
+  }
+  if(isListening){
+    recognition.stop();
+    return;
+  }
+  startListening();
+}
+
+function startListening(){
+  recognition = new SpeechRecognitionAPI();
+  recognition.lang = 'en-SG';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = () => {
+    setListeningUI(true);
+    showVoicePanel('Listening…', 'Say a command, e.g. "add eggs" or "build my trail".');
+  };
+  recognition.onerror = (e) => {
+    setListeningUI(false);
+    const msg = e.error === 'not-allowed' || e.error === 'permission-denied'
+      ? "Microphone access was blocked. Please allow microphone permission for this page."
+      : "Sorry, I didn't catch that. Tap the mic and try again.";
+    showVoicePanel('Error', msg);
+    speak(msg);
+  };
+  recognition.onend = () => {
+    setListeningUI(false);
+  };
+  recognition.onresult = (e) => {
+    const transcript = e.results[0][0].transcript.trim();
+    showVoicePanel('You said', transcript);
+    handleVoiceCommand(transcript);
+  };
+
+  try{ recognition.start(); }
+  catch(err){ setListeningUI(false); }
+}
+
+function findProductByText(text){
+  const q = text.toLowerCase().trim();
+  if(!q) return null;
+  let match = PRODUCTS.find(p => p.name.toLowerCase() === q);
+  if(match) return match;
+  match = PRODUCTS.find(p => p.name.toLowerCase().includes(q));
+  if(match) return match;
+  const words = q.split(/\s+/).filter(w => w.length > 2);
+  match = PRODUCTS.find(p => {
+    const name = p.name.toLowerCase();
+    return words.length && words.every(w => name.includes(w));
+  });
+  return match || null;
+}
+
+function stripCommandWords(text, keywords){
+  let t = text.toLowerCase();
+  keywords.forEach(k => { t = t.replace(k, ''); });
+  return t.replace(/\b(to|from|my|the|list|cart|trail)\b/g, '').trim();
+}
+
+function speakSelectedList(){
+  if(selected.size === 0){
+    speak("Your list is empty. Try saying, add, followed by an item.");
+    return;
+  }
+  const items = PRODUCTS.filter(p => selected.has(p.id));
+  const total = items.reduce((sum,p)=>sum+p.price,0);
+  const names = items.map(p=>p.name).join(', ');
+  speak(`You have ${items.length} item${items.length===1?'':'s'} in your list: ${names}. Total is $${total.toFixed(2)}.`);
+}
+
+function speakTrailRoute(){
+  if(selected.size === 0){
+    speak("Your list is empty, so there's no trail yet. Add some items first.");
+    return;
+  }
+  const items = PRODUCTS.filter(p => selected.has(p.id));
+  const seen = new Set();
+  const stops = [];
+  ZONE_ORDER.forEach(z => {
+    if(items.some(p=>p.zone===z) && !seen.has(z)){
+      seen.add(z);
+      stops.push(ZONES[z].label);
+    }
+  });
+  speak(`Your trail visits ${stops.length} stop${stops.length===1?'':'s'} in this order: ${stops.join(', then ')}.`);
+}
+
+function handleVoiceCommand(raw){
+  const text = raw.toLowerCase();
+
+  if(/help|what can i say|commands/.test(text)){
+    const msg = "You can say things like: add oat milk, remove eggs, search for kaya, what's in my list, build my trail, read my trail, go to shop, or go to recipes.";
+    showVoicePanel('Help', msg);
+    speak(msg);
+    return;
+  }
+
+  if(/build.*trail|go to trail|show.*trail|start.*trail/.test(text)){
+    goTo('trail');
+    speak("Building your trail now.");
+    return;
+  }
+  if(/read.*(trail|route|directions)|what.*route/.test(text)){
+    if(document.getElementById('screen-trail').classList.contains('active')){
+      speakTrailRoute();
+    } else {
+      goTo('trail');
+      setTimeout(speakTrailRoute, 400);
+    }
+    return;
+  }
+  if(/go to shop|show products|open shop/.test(text)){
+    goTo('shop');
+    speak("Here's the shop screen.");
+    return;
+  }
+  if(/go to recipes|show recipes|open recipes/.test(text)){
+    goTo('recipes');
+    speak("Here are the recipes.");
+    return;
+  }
+  if(/what.*in my list|read my list|what have i selected|what.*i (got|added)/.test(text)){
+    speakSelectedList();
+    return;
+  }
+
+  if(/^remove |^delete |take .* off/.test(text)){
+    const target = stripCommandWords(text, ['remove','delete','take','off']);
+    const p = findProductByText(target);
+    if(p && selected.has(p.id)){
+      selected.delete(p.id);
+      renderProducts();
+      speak(`Removed ${p.name} from your list.`);
+    } else if(p){
+      speak(`${p.name} isn't in your list.`);
+    } else {
+      speak(`I couldn't find "${target}" to remove.`);
+    }
+    return;
+  }
+
+  if(/^add |put .* in/.test(text)){
+    const target = stripCommandWords(text, ['add','put','in']);
+    const p = findProductByText(target);
+    if(p){
+      if(p.stock === 'out'){
+        speak(`${p.name} is currently out of stock, so I didn't add it.`);
+      } else if(selected.has(p.id)){
+        speak(`${p.name} is already in your list.`);
+      } else {
+        selected.add(p.id);
+        goTo('shop');
+        renderProducts();
+        speak(`Added ${p.name}, ${p.price.toFixed(2)} dollars, to your list.`);
+      }
+    } else {
+      speak(`I couldn't find a product matching "${target}". Try being more specific, like oat milk or eggs.`);
+    }
+    return;
+  }
+
+  if(/^search |^find |look for/.test(text)){
+    const target = stripCommandWords(text, ['search','find','for','look']);
+    goTo('shop');
+    document.getElementById('searchbox').value = target;
+    renderProducts();
+    const count = PRODUCTS.filter(p=>p.name.toLowerCase().includes(target)).length;
+    speak(count > 0
+      ? `Found ${count} result${count===1?'':'s'} for ${target}.`
+      : `No results for ${target}.`);
+    return;
+  }
+
+  // Fallback: treat the whole phrase as a search term.
+  goTo('shop');
+  document.getElementById('searchbox').value = text;
+  renderProducts();
+  const count = PRODUCTS.filter(p=>p.name.toLowerCase().includes(text) || p.cat.toLowerCase().includes(text)).length;
+  speak(count > 0
+    ? `Found ${count} result${count===1?'':'s'} for ${text}. Say add, followed by the item, to add it.`
+    : `I didn't understand that. Say help to hear what you can say.`);
+}
+
+updateStorepickLabel();
+renderCatRow();
+renderProducts();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(()=>{ /* offline caching is a nice-to-have, never block the app on it */ });
+  });
+}
+</script>
+
+</body>
+</html>
